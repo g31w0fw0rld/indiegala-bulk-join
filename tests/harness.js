@@ -252,7 +252,9 @@ async function run({
     confirmar = null,
     // Provoca UNA mutacion dentro de la ventana de reposo: el control positivo
     // de mutacionesEnReposo (si la sonda no la ve, no esta midiendo nada).
-    sondaMutar = false
+    sondaMutar = false,
+    // Resultado de la ultima corrida, tal como lo deja saveLastRun().
+    lastRun = null
 } = {}) {
     const conCola = !!(queue || ejecutarCola);
     const mkCell = (spec) => cell(imgSuffix ? Object.assign({ imgSuffix: true }, spec) : spec);
@@ -287,6 +289,7 @@ async function run({
     if (enteredGids) store.set('ig-bulk-entered-gids', JSON.stringify(enteredGids));
     if (ignoredGids) store.set('ig-bulk-ignored-gids', JSON.stringify(ignoredGids));
     if (ignoredGames) store.set('ig-bulk-ignored-games', JSON.stringify(ignoredGames));
+    if (lastRun) store.set('ig-bulk-last-run', JSON.stringify(lastRun));
     w.GM_getValue = (k, d) => (store.has(k) ? store.get(k) : d);
     w.GM_setValue = (k, v) => store.set(k, v);
     w.unsafeWindow = w;
@@ -686,7 +689,23 @@ async function run({
                 botonJuegoLado: juego ? (juego.classList.contains('ig-ign-left') ? 'izq' : 'der') : null
             }];
         })) : {},
+        // Recuadro de progreso/resultado: si esta, si da la corrida por acabada,
+        // que dice y que botones tiene.
+        recuadro: (() => {
+            const o = w.document.getElementById('ig-bulk-progress-overlay');
+            if (!o) return null;
+            const st = o.querySelector('.ig-prog-status');
+            return {
+                acabada: o.getAttribute('data-ig-done') === '1',
+                titulo: (o.querySelector('h4') || {}).textContent || null,
+                franja: (o.querySelector('.ig-prog-warning') || {}).textContent || null,
+                texto: st ? st.textContent : null,
+                botones: Array.from(o.querySelectorAll('button')).map(b => b.className || b.id)
+            };
+        })(),
+        lineaCargaPaginas: ((w.document.querySelector('#ig-bw-load-all-status') || {}).textContent) || '',
         almacen: {
+            lastRun: (() => { try { const v = store.get('ig-bulk-last-run'); return v ? JSON.parse(v) : null; } catch (_) { return null; } })(),
             gidsOcultos: (() => { try { return JSON.parse(store.get('ig-bulk-ignored-gids') || '{}'); } catch (_) { return null; } })(),
             juegosOcultos: (() => { try { return JSON.parse(store.get('ig-bulk-ignored-games') || '{}'); } catch (_) { return null; } })()
         },

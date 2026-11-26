@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Indiegala Bulk Tools (giveaway ticket queue + store links)
 // @namespace    http://tampermonkey.net/
-// @version      1.12.2
+// @version      1.12.3
 // @description  Ticket queue for Indiegala giveaways. Entering is one click per giveaway and per ticket, and the moment your silver runs out the run dies and you start it again by hand. This queues them all instead —add, remove and reorder mid-run— and a ticket you cannot afford waits its turn rather than stopping everything. USE AT YOUR OWN RISK: automating purchases violates Indiegala's policy and may cause a permanent ban. More in "Learn more".
 // @icon         data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAAXNSR0IArs4c6QAAAERlWElmTU0AKgAAAAgAAYdpAAQAAAABAAAAGgAAAAAAA6ABAAMAAAABAAEAAKACAAQAAAABAAAAIKADAAQAAAABAAAAIAAAAACshmLzAAADNUlEQVRYCcVXMWxTMRB1orS0tIkixAZD2UqndEFs+QjonEosLC3pwlKpEwNITEh06BSpDCxtmoUFKVlYkBA/G+pCWErHDrCBVCWgFAiEe9a3c/Z3WpP2i5Msn893vue7s79/SnjSl5nZAqmWqBWpBdRcFJKwSa1x8WC/5VKwZSlbYI/J8T2SrVEDgH8hAKgQkOpxRkMBkOMZMtymFlA7DYVkXCYgB65FnADIOUIN53mX0QiyQ7IBiIZtGwMQhRzOkyCAqPKFDQDRzutcIQF+kUdCA4hy/p4cnlXYh2FHOuZVTaSZ1lnmnC0bY7FBnWIZgZPynsplRb/dia0EQWZuVqRyOTn3+9Nn8YeaJ8l6yETKOOdOgoPJtVXRub+q5wFocmVZTJSXyHlWy8H09vZFt7Ipfr5+Y8gdA/ispmj3BWKQ+xhh8fyrusDO2neX5TwATW2sy53HDJjgx8u6+PbgEZM42XnUQMk5RULsMn35kp4GoOzzTcM5UvPr3a5sWpGY8YVbhi2fY3wJKSgygcEixJzOUyo4oO9P1sXRVk2rAOA0RWfs+jWK2JJPPRQBINArWAzPL/iJlQEghBdh5oRooFYA0rMYA34M+VoxHrtShEKznas59J7OpYk6BdzeyWfmrmp5j3JuEyKUe1Ez6kPpfL0ysFUy1XtHQBmg73fMO+E459zOxXsDQKUrGrt9U7GyR3H22219GpAiX/JOQW/vo14Td8G5O4u6DnAaOOGoCtIBnXQhIQIhFF3Er1/wvPCmN54apwL2SAWcjy8MInS0XXMtrWQhADTVyO5tY+yUV/jU44fiwoddKr4d2cBz5wDMU2evD98A0HBMSFF3a8dwqM45zzF2jSPKjymM4dzjKm6k6bvcIn20GCmHPBVwjluuW3nm/EJiHpeRh/MWfP/Pz7F8GfEX0VsKQRALQzKCkHZ/A0ujBhSViTlUgwR7+IAvSRpA9EbTE0ohgd74R9AA4IhANKhLEkTs3yDl2mH0PMfDMe+aH0Emwx5t0DB3AoBG9EwHiADjU1BItkbY+VpDASil6MWMB2RByTz7FumN/nNqO4keryWS4wkX2PPROKS+Sc379/wvBfE4KdAnimYAAAAASUVORK5CYII=
 // @match        https://www.indiegala.com/giveaways
@@ -51,7 +51,7 @@
 (function () {
     'use strict';
 
-    const SCRIPT_VERSION = '1.12.2';
+    const SCRIPT_VERSION = '1.12.3';
     console.log('[IG-BulkTools] cargado. Version:', SCRIPT_VERSION);
     // La advertencia de automatizacion solo aplica al modulo de giveaways. En la
     // tienda este script no automatiza nada —pone dos enlaces— y avisar ahi de un
@@ -172,6 +172,7 @@
             alreadyRunning: 'Ya hay una operación masiva en curso.',
             progressTitle: 'Compra masiva en curso',
             progressTitleQueue: 'Ejecutando cola',
+            progressTitleQueueDone: 'Resultado de la cola',
             progressStatus: 'Boleto {i} de {n}',
             progressLongPause: 'Pausa larga…',
             progressErrorDetected: 'Error detectado. Deteniendo.',
@@ -322,6 +323,7 @@
             alreadyRunning: 'A bulk operation is already running.',
             progressTitle: 'Bulk purchase in progress',
             progressTitleQueue: 'Executing queue',
+            progressTitleQueueDone: 'Queue result',
             progressStatus: 'Ticket {i} of {n}',
             progressLongPause: 'Long pause…',
             progressErrorDetected: 'Error detected. Stopping.',
@@ -424,7 +426,7 @@
                 '• Extra Odds se encola desde el badge ⚠×N de la tarjeta (N = cuántos cubre tu saldo). Pregunta cuántos boletos y da dos salidas: Encolar, o Encolar y ejecutar. Tope de 50 por giveaway.',
                 '• Ese diálogo te dice además cuántos boletos YA tienes comprados de ese giveaway, que es el dato con el que se decide si comprar más. El listado no lo publica —lo suyo es «sold», el total de todo el mundo—, así que se lee de la página del giveaway: una petición, solo al abrir el diálogo. Si no se puede saber, la línea no aparece; no se inventa un cero.',
                 '• Ritmo humanizado: 2.5–5 s entre boletos y pausa de 10–20 s cada 10, con temporizador en Web Worker para que no se estiren con la pestaña en segundo plano.',
-                '• Se detiene solo si el servidor protesta (ritmo, baneo, sin respuesta) y ofrece Continuar cuando la causa es recuperable. La cola sobrevive a las recargas.',
+                '• Se detiene solo si el servidor protesta (ritmo, baneo, sin respuesta) y ofrece Continuar cuando la causa es recuperable. La cola sobrevive a las recargas, y el recuadro con el resultado de la última corrida también: vuelve a salir tras recargar, con su Continuar, hasta que lo cierres o empieces otra.',
                 '• Un giveaway que el servidor rechaza con el código [e260] ya no está disponible: la cola lo saca, oculta su tarjeta y sigue con el siguiente, en vez de pararse. Van a una categoría aparte, «No disponibles», que el widget cuenta y que no se puede deshacer —no hay nada en lo que entrar—; se vacía sola al recargar la página.',
                 '• Al hacer clic en el título de una tarjeta se encola, en vez de abrir el giveaway.',
                 '• Un clic en una fila del panel de la cola te lleva a su tarjeta en el listado y la resalta. Si no está en la página, o la tienes oculta, te lo dice.',
@@ -435,7 +437,7 @@
                 '• "Revisar premios" abre tu biblioteca en otra pestaña y la recorre: Giveaways → Completed to check → Check all → Completed won.',
                 '• Anuncia los premios terminados hoy en un widget dentro de la página, con enlaces y contador en el título de la pestaña. Una sola vez por premio.',
                 '▸ Wheel of Fortune',
-                '• Recarga la página cada 15 min, que es lo que mantiene al día tres cosas que Indiegala no refresca solas: tu saldo de GalaSilver y GalaCredit (se leen del menú que el servidor pinta al cargar), los sorteos nuevos del listado, y el estado de la ruleta. Nunca recarga con la cola corriendo ni con un diálogo abierto: espera a que termines.',
+                '• Recarga la página cada 15 min, que es lo que mantiene al día tres cosas que Indiegala no refresca solas: tu saldo de GalaSilver y GalaCredit (se leen del menú que el servidor pinta al cargar), los sorteos nuevos del listado, y el estado de la ruleta. Nunca recarga con la cola corriendo ni con un diálogo abierto: espera a que termines. El recuadro con el resultado de una corrida ya terminada no la frena —antes sí, y una pestaña olvidada se quedaba sin recargar hasta que lo cerrabas—: se recarga igual y el resultado vuelve a salir.',
                 '• El aviso son tres cosas a la vez: una marca 🎡 al principio del título de la pestaña —lo único que se lee desde otra pestaña—, un toast que se queda hasta que lo cierres, y un diálogo que hay que cerrar. La marca se va al girar.',
                 '• El diálogo interrumpe a propósito: es lo único que no se te puede pasar. Se probó sustituirlo por un sonido y no funciona — los navegadores no dejan sonar a una página con la que no has interactuado en esa carga, que es justo el caso de la pestaña que dejaste abierta y olvidada. Al cerrarlo, la página se recarga para traer el popup con el que girar.',
                 '• El widget lleva la cuenta atrás de la próxima ruleta, con la hora en tu reloj, y pasa a decir «disponible ahora» cuando la hay. Se repinta sola cada medio minuto. Ojo con la hora: Indiegala no publica en ninguna parte cuándo reinicia la ruleta —no está ni en la página, ni en su JS, ni en los datos de tu cuenta—, así que el script cuenta hacia las 00:00 UTC, que es cuando empieza su día, y apunta en la consola la ventana en la que ve aparecer la ruleta por si algún día no cuadra.',
@@ -472,7 +474,7 @@
                 '• Extra Odds is queued from the ⚠×N badge on the card (N = how many your balance covers). It asks how many tickets and gives two exits: Queue, or Queue & run. Capped at 50 per giveaway.',
                 '• That dialog also tells you how many tickets you ALREADY hold in that giveaway, which is the figure the "buy more?" decision hangs on. The listing does not publish it —its «sold» is everyone\'s total, not yours— so it is read from the giveaway\'s own page: one request, only when the dialog opens. If it cannot be known, the line does not show up; it does not make up a zero.',
                 '• Humanized pacing: 2.5–5 s between tickets and a 10–20 s pause every 10, on a Web Worker timer so they are not stretched when the tab is in the background.',
-                '• Stops on its own if the server pushes back (rate limit, ban, no answer) and offers Continue when the cause is recoverable. The queue survives reloads.',
+                '• Stops on its own if the server pushes back (rate limit, ban, no answer) and offers Continue when the cause is recoverable. The queue survives reloads, and so does the box with the result of the last run: it comes back after a reload, Continue included, until you close it or start another run.',
                 '• A giveaway the server turns down with code [e260] is no longer available: the queue drops it, hides its card and moves on to the next one instead of stopping. They go into a category of their own, "Unavailable", which the widget counts and which cannot be undone —there is nothing left to enter—; it empties itself when the page reloads.',
                 '• Clicking a card title queues it instead of opening the giveaway.',
                 '• Clicking a row of the queue panel takes you to its card in the listing and highlights it. If it is not on the page, or you have it hidden, it tells you.',
@@ -483,7 +485,7 @@
                 '• "Check prizes" opens your library in a new tab and walks it: Giveaways → Completed to check → Check all → Completed won.',
                 '• Announces prizes that ended today in a widget inside the page, with links and a tab-title badge. Once per prize.',
                 '▸ Wheel of Fortune',
-                '• Reloads the page every 15 min, which is what keeps three things current that Indiegala does not refresh on its own: your GalaSilver and GalaCredit balance (read from the menu the server renders on load), new giveaways in the listing, and the wheel state. It never reloads while the queue is running or a dialog is open: it waits until you are done.',
+                '• Reloads the page every 15 min, which is what keeps three things current that Indiegala does not refresh on its own: your GalaSilver and GalaCredit balance (read from the menu the server renders on load), new giveaways in the listing, and the wheel state. It never reloads while the queue is running or a dialog is open: it waits until you are done. The box with the result of a finished run does not hold it back —it used to, and a forgotten tab stayed unreloaded until you closed it—: the page reloads anyway and the result comes back.',
                 '• The notice is three things at once: a 🎡 mark at the start of the tab title —the only part you can read from another tab—, a toast that stays until you dismiss it, and a dialog you have to close. The mark goes away once you spin.',
                 '• The dialog interrupts on purpose: it is the one thing you cannot miss. Replacing it with a sound was tried and does not work — browsers do not let a page play audio until you have interacted with it in that page load, which is exactly the tab you left open and forgot. Closing it reloads the page to bring up the popup you spin with.',
                 '• The widget counts down to the next wheel, with the time on your own clock, and switches to «available now» when there is one. It redraws itself every half minute. About that hour: Indiegala states nowhere when the wheel resets —not on the page, not in its JS, not in your account data— so the script counts towards 00:00 UTC, which is when its day starts, and logs to the console the window in which it sees the wheel show up, in case it ever does not match.',
@@ -601,6 +603,10 @@
     // el tooltip lo atribuye a los docs en vez de afirmarlo como dato propio.
     const GALASILVER_MAX = 240;
     const GALASILVER_PER_HOUR = 10;
+
+    // Resultado de la ultima corrida de la cola, para volver a pintarlo tras
+    // una recarga. Ver saveLastRun().
+    const LAST_RUN_KEY = 'ig-bulk-last-run';
 
     // -------- Traer todas las paginas del listado --------
     // Una peticion por pagina y con pausa. El listado es pequeno (verificado:
@@ -2574,22 +2580,102 @@
     function finalizeProgress(done, total, finalMsg, onContinue) {
         const overlay = document.getElementById(PROGRESS_OVERLAY_ID);
         if (!overlay) return;
+        // Marca de «la corrida ya acabo»: con ella el recuadro deja de contar
+        // como algo que estas haciendo (isUserBusy), y la recarga periodica y
+        // la carga de paginas dejan de esperarte. Antes esperaban a que pulsaras
+        // Cerrar, y con la pestaña olvidada eso era no recargar nunca.
+        overlay.setAttribute('data-ig-done', '1');
+        // Y deja de decir que corre: el titulo y la franja de «en curso» eran
+        // los de la corrida, y se quedaban puestos con la cola ya acabada —y,
+        // desde que el resultado vuelve a pintarse tras recargar, en una pagina
+        // donde no corre nada—.
+        const heading = overlay.querySelector('h4');
+        if (heading) heading.textContent = T.progressTitleQueueDone;
+        const banner = overlay.querySelector('.ig-prog-warning');
+        if (banner) banner.remove();
         overlay.querySelector('.ig-prog-status').textContent = finalMsg || fmt(T.progressDone, { ok: done });
         const actions = overlay.querySelector('.ig-prog-actions');
+        // Cerrar y Continuar dan el resultado por leido: se olvida, y la
+        // siguiente recarga ya no lo vuelve a pintar.
+        const close = () => { overlay.remove(); clearLastRun(); };
         if (typeof onContinue === 'function') {
             actions.innerHTML = `
                 <button class="ig-prog-close">${T.closeBtn}</button>
                 <button class="ig-prog-continue">${T.continueBtn}</button>
             `;
-            actions.querySelector('.ig-prog-close').addEventListener('click', () => overlay.remove());
+            actions.querySelector('.ig-prog-close').addEventListener('click', close);
             actions.querySelector('.ig-prog-continue').addEventListener('click', async () => {
-                overlay.remove();
+                close();
                 try { await onContinue(); } catch (e) { console.error('[IG-BulkTools] onContinue error:', e); }
             });
         } else {
             actions.innerHTML = `<button class="ig-prog-close">${T.closeBtn}</button>`;
-            actions.querySelector('.ig-prog-close').addEventListener('click', () => overlay.remove());
+            actions.querySelector('.ig-prog-close').addEventListener('click', close);
         }
+    }
+
+    // Boton "Continuar": solo si la causa es recuperable y aun queda algun
+    // pendiente en la cola. Aparte de executeQueue porque tambien lo necesita
+    // el resultado repintado tras una recarga (restoreLastRun).
+    function continueAfterStop(code, pending) {
+        if (!isRecoverableStopCode(code) || !(pending > 0)) return null;
+        return async () => {
+            if (code === 'too_fast') {
+                const ok = await showConfirm(T.continueTooFastWarning, T.warningTitle);
+                if (!ok) return;
+            }
+            await executeQueue({ skipConfirm: true });
+        };
+    }
+
+    // -------- El resultado sobrevive a la recarga --------
+    // Hasta aqui el recuadro de resultado frenaba la recarga periodica, para no
+    // borrarte lo que estabas leyendo. Pero se queda puesto hasta que pulsas
+    // Cerrar, asi que en la pestaña que dejas corriendo y no miras —que es
+    // justo para la que existe la recarga— no se recargaba nunca: ni saldo, ni
+    // sorteos nuevos, ni ruleta. Ahora la recarga pasa, y el resultado se
+    // guarda para volver a pintarlo igual en la pagina nueva, Continuar
+    // incluido. Se olvida al cerrarlo o al empezar otra corrida.
+    function saveLastRun(r) {
+        try {
+            const json = JSON.stringify(r);
+            if (typeof GM_setValue !== 'undefined') GM_setValue(LAST_RUN_KEY, json);
+            localStorage.setItem(LAST_RUN_KEY, json);
+        } catch (e) { console.error('[IG-BulkTools] saveLastRun error:', e); }
+    }
+    function loadLastRun() {
+        try {
+            let raw = null;
+            if (typeof GM_getValue !== 'undefined') {
+                const v = GM_getValue(LAST_RUN_KEY, null);
+                if (typeof v === 'string' && v) raw = JSON.parse(v);
+            }
+            if (!raw) {
+                const s = localStorage.getItem(LAST_RUN_KEY);
+                raw = s ? JSON.parse(s) : null;
+            }
+            return (raw && typeof raw === 'object' && typeof raw.msg === 'string') ? raw : null;
+        } catch (_) { return null; }
+    }
+    function clearLastRun() {
+        try {
+            if (typeof GM_setValue !== 'undefined') GM_setValue(LAST_RUN_KEY, '');
+            localStorage.removeItem(LAST_RUN_KEY);
+        } catch (_) {}
+    }
+    function restoreLastRun() {
+        if (!isListingRoot() || running) return;
+        if (document.getElementById(PROGRESS_OVERLAY_ID)) return;
+        const r = loadLastRun();
+        if (!r) return;
+        const total = Math.max(1, r.total || 1);
+        const done = Math.max(0, r.done || 0);
+        showProgressOverlay(total, 'queue');
+        updateProgress(done, total, r.msg);
+        // Continuar se decide con la cola de AHORA, no con la de entonces: si
+        // entre medias la vaciaste, no hay nada que continuar.
+        const pending = queue.reduce((s, q) => s + itemPending(q), 0);
+        finalizeProgress(done, total, r.msg, continueAfterStop(r.code, pending));
     }
 
     // Reasons que disparan stop con codigo identificable. Mapea status del
@@ -2640,6 +2726,9 @@
 
         running = true;
         clearAbort();
+        // El resultado de la corrida anterior ya no es el que toca enseñar: si
+        // la pagina se recargara a mitad de esta, volveria a salir el viejo.
+        clearLastRun();
         renderQueuePanel();
 
         // Total inicial visible en el progreso. Se recalcula cada tick
@@ -2852,20 +2941,12 @@
                     ? fmt(T.queueDoneSkipped, { ok: success, n: finalTotal, w: waiting })
                     : fmt(T.queueDone, { ok: success, n: finalTotal }))) + unavailableMsg;
 
-            // Boton "Continuar": permitido si la causa es recuperable y aun
-            // queda algun pendiente en la cola viva.
-            let onContinue = null;
-            if (isRecoverableStopCode(stopCode) && finalRem > 0) {
-                const codeAtBreak = stopCode;
-                onContinue = async () => {
-                    if (codeAtBreak === 'too_fast') {
-                        const ok = await showConfirm(T.continueTooFastWarning, T.warningTitle);
-                        if (!ok) return;
-                    }
-                    await executeQueue({ skipConfirm: true });
-                };
-            }
-            finalizeProgress(success, Math.max(1, finalTotal), finalMsg, onContinue);
+            const barTotal = Math.max(1, finalTotal);
+            finalizeProgress(success, barTotal, finalMsg, continueAfterStop(stopCode, finalRem));
+            // Se guarda para que la recarga periodica no se lo lleve: el
+            // recuadro de resultado ya NO la frena (ver isUserBusy), asi que
+            // tiene que poder volver a pintarse en la pagina nueva.
+            saveLastRun({ msg: finalMsg, done: success, total: barTotal, code: stopCode, at: Date.now() });
             renderQueuePanel();
             resyncBalanceAfterRun();
         }
@@ -4205,11 +4286,15 @@
     const WHEEL_BASELINE_SIG = normalizeHtmlSig(WHEEL_BASELINE_HTML);
 
     // true si el usuario esta en medio de algo que no conviene interrumpir con
-    // un reload: un modal (encolar / confirm) o el overlay de progreso/resultado
-    // de la cola abiertos.
+    // un reload: un modal (encolar / confirm) o el progreso de una corrida.
+    //
+    // El recuadro con el RESULTADO no cuenta (lleva `data-ig-done`, lo pone
+    // finalizeProgress). Contaba, y como se queda hasta que pulsas Cerrar, una
+    // corrida acabada dejaba la pagina sin recargar indefinidamente. Ahora la
+    // recarga pasa y el resultado se repinta en la pagina nueva (restoreLastRun).
     function isUserBusy() {
         return !!document.querySelector(
-            '#' + MODAL_ID + '-backdrop, .ig-confirm-backdrop, #' + PROGRESS_OVERLAY_ID
+            '#' + MODAL_ID + '-backdrop, .ig-confirm-backdrop, #' + PROGRESS_OVERLAY_ID + ':not([data-ig-done])'
         );
     }
 
@@ -4520,8 +4605,10 @@
     // sorteos nuevos y estado de la ruleta, que es lo que la pagina no refresca
     // sola. Solo en el listado raiz. La espera usa el timer en Web Worker
     // (resistente al throttling de pestañas en background). No recarga mientras
-    // haya cola en curso (running) ni mientras el usuario tenga un modal/overlay
-    // abierto: en ese caso reintenta cada 30 s hasta que se libere.
+    // haya cola en curso (running) ni mientras el usuario tenga un modal o el
+    // progreso de una corrida abiertos: en ese caso reintenta cada 30 s hasta
+    // que se libere. El recuadro con el RESULTADO de la corrida ya no la frena
+    // (ver isUserBusy): se repinta tras la recarga.
     //
     // Endpoint del que el PROPIO sitio saca el estado de la ruleta: el <script>
     // inline de cada pagina llama a /ajax/user/get-data y con su
@@ -6507,6 +6594,9 @@
         });
         // Vigilante de Wheel of Fortune (se auto-limita a /giveaways listado raiz).
         startWheelWatcher();
+        // El resultado de la ultima corrida, si la recarga se lo llevo sin que
+        // lo cerraras (idem).
+        try { restoreLastRun(); } catch (e) { console.error('[IG-BulkTools] restoreLastRun:', e); }
         // Detector de giro: recarga tras revelarse el premio (idem, listado raiz).
         watchWheelSpin();
         startWheelLineClock();

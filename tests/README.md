@@ -28,6 +28,7 @@ node test-ocultar-participados.js
 node test-ocultar-juego.js
 node test-aviso-ocultar-y-ir-a-cola.js
 node test-observador-en-reposo.js
+node test-resultado-tras-recarga.js
 ```
 
 ## Control negativo

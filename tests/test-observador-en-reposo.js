@@ -50,6 +50,10 @@ const escenarios = [
     ['cola por encima del saldo', { queue: cola, saldo: 5 }],
     ['ruleta por girar', { wheel: 'available' }],
     ['saldo al tope', { saldo: 240 }],
+    // Un resultado repintado tras recargar no puede quedarse mutando.
+    ['resultado de la cola repintado', {
+        lastRun: { msg: 'Done. 3 of 3 entries successful.', done: 3, total: 3, code: null, at: Date.now() }
+    }],
     ['todas las paginas cargadas', {
         current: 1, last: 2, loadAllPages: true,
         pages: { 1: cartas, 2: [{ gid: '2001', title: 'Traida', type: 'single', lev: 3 }] }
