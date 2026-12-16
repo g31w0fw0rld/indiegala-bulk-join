@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Indiegala Bulk Tools (giveaway ticket queue + store links)
 // @namespace    http://tampermonkey.net/
-// @version      1.12.3
+// @version      1.12.4
 // @description  Ticket queue for Indiegala giveaways. Entering is one click per giveaway and per ticket, and the moment your silver runs out the run dies and you start it again by hand. This queues them all instead —add, remove and reorder mid-run— and a ticket you cannot afford waits its turn rather than stopping everything. USE AT YOUR OWN RISK: automating purchases violates Indiegala's policy and may cause a permanent ban. More in "Learn more".
 // @icon         data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAAXNSR0IArs4c6QAAAERlWElmTU0AKgAAAAgAAYdpAAQAAAABAAAAGgAAAAAAA6ABAAMAAAABAAEAAKACAAQAAAABAAAAIKADAAQAAAABAAAAIAAAAACshmLzAAADNUlEQVRYCcVXMWxTMRB1orS0tIkixAZD2UqndEFs+QjonEosLC3pwlKpEwNITEh06BSpDCxtmoUFKVlYkBA/G+pCWErHDrCBVCWgFAiEe9a3c/Z3WpP2i5Msn893vue7s79/SnjSl5nZAqmWqBWpBdRcFJKwSa1x8WC/5VKwZSlbYI/J8T2SrVEDgH8hAKgQkOpxRkMBkOMZMtymFlA7DYVkXCYgB65FnADIOUIN53mX0QiyQ7IBiIZtGwMQhRzOkyCAqPKFDQDRzutcIQF+kUdCA4hy/p4cnlXYh2FHOuZVTaSZ1lnmnC0bY7FBnWIZgZPynsplRb/dia0EQWZuVqRyOTn3+9Nn8YeaJ8l6yETKOOdOgoPJtVXRub+q5wFocmVZTJSXyHlWy8H09vZFt7Ipfr5+Y8gdA/ispmj3BWKQ+xhh8fyrusDO2neX5TwATW2sy53HDJjgx8u6+PbgEZM42XnUQMk5RULsMn35kp4GoOzzTcM5UvPr3a5sWpGY8YVbhi2fY3wJKSgygcEixJzOUyo4oO9P1sXRVk2rAOA0RWfs+jWK2JJPPRQBINArWAzPL/iJlQEghBdh5oRooFYA0rMYA34M+VoxHrtShEKznas59J7OpYk6BdzeyWfmrmp5j3JuEyKUe1Ez6kPpfL0ysFUy1XtHQBmg73fMO+E459zOxXsDQKUrGrt9U7GyR3H22219GpAiX/JOQW/vo14Td8G5O4u6DnAaOOGoCtIBnXQhIQIhFF3Er1/wvPCmN54apwL2SAWcjy8MInS0XXMtrWQhADTVyO5tY+yUV/jU44fiwoddKr4d2cBz5wDMU2evD98A0HBMSFF3a8dwqM45zzF2jSPKjymM4dzjKm6k6bvcIn20GCmHPBVwjluuW3nm/EJiHpeRh/MWfP/Pz7F8GfEX0VsKQRALQzKCkHZ/A0ujBhSViTlUgwR7+IAvSRpA9EbTE0ohgd74R9AA4IhANKhLEkTs3yDl2mH0PMfDMe+aH0Emwx5t0DB3AoBG9EwHiADjU1BItkbY+VpDASil6MWMB2RByTz7FumN/nNqO4keryWS4wkX2PPROKS+Sc379/wvBfE4KdAnimYAAAAASUVORK5CYII=
 // @match        https://www.indiegala.com/giveaways
@@ -51,7 +51,7 @@
 (function () {
     'use strict';
 
-    const SCRIPT_VERSION = '1.12.3';
+    const SCRIPT_VERSION = '1.12.4';
     console.log('[IG-BulkTools] cargado. Version:', SCRIPT_VERSION);
     // La advertencia de automatizacion solo aplica al modulo de giveaways. En la
     // tienda este script no automatiza nada —pone dos enlaces— y avisar ahi de un
@@ -115,7 +115,8 @@
             modalEnqueueAndRunConfirm: 'Encolar y ejecutar',
             modalCancel: 'Cancelar',
             invalidCount: 'Cantidad inválida (1 a {max}).',
-            enqueueCapped: 'Cantidad recortada a {n} (máximo por giveaway).',
+            enqueueCapped: 'Cantidad recortada a {n}: el máximo por giveaway es {max}, contando los que ya están en la cola.',
+            enqueueAtCap: 'Este giveaway ya tiene {max} boletos en la cola, el máximo por giveaway.',
             enqueuedAddedRunning: '{n} boletos añadidos a la cola en curso.',
             // Cola (Single Ticket)
             queueAddBtn: '＋',
@@ -270,7 +271,8 @@
             modalEnqueueAndRunConfirm: 'Queue & run',
             modalCancel: 'Cancel',
             invalidCount: 'Invalid amount (1 to {max}).',
-            enqueueCapped: 'Capped to {n} (max per giveaway).',
+            enqueueCapped: 'Capped to {n}: the max per giveaway is {max}, counting those already queued.',
+            enqueueAtCap: 'This giveaway already has {max} tickets in the queue, the max per giveaway.',
             enqueuedAddedRunning: '{n} tickets added to the running queue.',
             // Queue (Single Ticket)
             queueAddBtn: '＋',
@@ -426,7 +428,7 @@
                 '• Extra Odds se encola desde el badge ⚠×N de la tarjeta (N = cuántos cubre tu saldo). Pregunta cuántos boletos y da dos salidas: Encolar, o Encolar y ejecutar. Tope de 50 por giveaway.',
                 '• Ese diálogo te dice además cuántos boletos YA tienes comprados de ese giveaway, que es el dato con el que se decide si comprar más. El listado no lo publica —lo suyo es «sold», el total de todo el mundo—, así que se lee de la página del giveaway: una petición, solo al abrir el diálogo. Si no se puede saber, la línea no aparece; no se inventa un cero.',
                 '• Ritmo humanizado: 2.5–5 s entre boletos y pausa de 10–20 s cada 10, con temporizador en Web Worker para que no se estiren con la pestaña en segundo plano.',
-                '• Se detiene solo si el servidor protesta (ritmo, baneo, sin respuesta) y ofrece Continuar cuando la causa es recuperable. La cola sobrevive a las recargas, y el recuadro con el resultado de la última corrida también: vuelve a salir tras recargar, con su Continuar, hasta que lo cierres o empieces otra.',
+                '• Se detiene solo si el servidor protesta (ritmo, baneo, sin respuesta) y ofrece Continuar cuando la causa es recuperable. La cola sobrevive a las recargas, y el recuadro con el resultado de la última corrida también mientras a la cola le quede algo pendiente: vuelve a salir tras recargar, con su Continuar, hasta que lo cierres o empieces otra. Una corrida que acabó sin nada pendiente se lee al momento, y la siguiente recarga la descarta.',
                 '• Un giveaway que el servidor rechaza con el código [e260] ya no está disponible: la cola lo saca, oculta su tarjeta y sigue con el siguiente, en vez de pararse. Van a una categoría aparte, «No disponibles», que el widget cuenta y que no se puede deshacer —no hay nada en lo que entrar—; se vacía sola al recargar la página.',
                 '• Al hacer clic en el título de una tarjeta se encola, en vez de abrir el giveaway.',
                 '• Un clic en una fila del panel de la cola te lleva a su tarjeta en el listado y la resalta. Si no está en la página, o la tienes oculta, te lo dice.',
@@ -474,7 +476,7 @@
                 '• Extra Odds is queued from the ⚠×N badge on the card (N = how many your balance covers). It asks how many tickets and gives two exits: Queue, or Queue & run. Capped at 50 per giveaway.',
                 '• That dialog also tells you how many tickets you ALREADY hold in that giveaway, which is the figure the "buy more?" decision hangs on. The listing does not publish it —its «sold» is everyone\'s total, not yours— so it is read from the giveaway\'s own page: one request, only when the dialog opens. If it cannot be known, the line does not show up; it does not make up a zero.',
                 '• Humanized pacing: 2.5–5 s between tickets and a 10–20 s pause every 10, on a Web Worker timer so they are not stretched when the tab is in the background.',
-                '• Stops on its own if the server pushes back (rate limit, ban, no answer) and offers Continue when the cause is recoverable. The queue survives reloads, and so does the box with the result of the last run: it comes back after a reload, Continue included, until you close it or start another run.',
+                '• Stops on its own if the server pushes back (rate limit, ban, no answer) and offers Continue when the cause is recoverable. The queue survives reloads, and so does the box with the result of the last run while the queue still has something pending: it comes back after a reload, Continue included, until you close it or start another run. A run that finished with nothing left is read on the spot, and the next reload clears it.',
                 '• A giveaway the server turns down with code [e260] is no longer available: the queue drops it, hides its card and moves on to the next one instead of stopping. They go into a category of their own, "Unavailable", which the widget counts and which cannot be undone —there is nothing left to enter—; it empties itself when the page reloads.',
                 '• Clicking a card title queues it instead of opening the giveaway.',
                 '• Clicking a row of the queue panel takes you to its card in the listing and highlights it. If it is not on the page, or you have it hidden, it tells you.',
@@ -798,13 +800,75 @@
         }
     }
     function saveQueue() {
+        const json = JSON.stringify(queue);
         try {
-            const json = JSON.stringify(queue);
             if (typeof GM_setValue !== 'undefined') GM_setValue(STORAGE_KEY, json);
-            localStorage.setItem(STORAGE_KEY, json);
         } catch (e) {
             console.error('[IG-BulkTools] saveQueue error:', e);
         }
+        try {
+            localStorage.setItem(STORAGE_KEY, json);
+        } catch (e) {
+            console.error('[IG-BulkTools] saveQueue error:', e);
+            // reloadQueue() lee de aqui primero: una copia vieja la tomaria por
+            // buena. Sin ninguna, cae a la de GM, que si se acaba de escribir.
+            try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+        }
+    }
+
+    // COLA COMPARTIDA ENTRE PESTAÑAS. `queue` es una copia en memoria: se leia
+    // una sola vez al cargar y cada saveQueue() escribia la copia entera, asi
+    // que con dos pestañas de /giveaways lo encolado en una se perdia al tocar
+    // la cola en la otra, y una corrida seguia comprando lo que la otra ya
+    // habia quitado. Ahora se relee antes de cada cambio y al principio de cada
+    // vuelta de executeQueue, y el listener de `storage` (ver
+    // startQueueTabSync) repinta cuando la cambia otra pestaña. Se relee de
+    // localStorage, que es sincrono y compartido entre las pestañas del sitio;
+    // GM_* tambien se comparte, pero el gestor lo propaga a las otras pestañas
+    // a su ritmo. Sin nada en localStorage, se cae a loadQueue().
+    //
+    // Lo propio de una corrida en curso. Cada cambio se guarda en el acto, asi
+    // que la relectura ya trae lo que esta pestaña compro. Este apunte cubre a
+    // quien escriba SIN releer —otra pestaña con la version anterior del script
+    // abierta, o dos escrituras casi a la vez—, que podia devolver un `done`
+    // viejo (y la corrida volveria a comprar boletos ya comprados) o repescar un
+    // item que la corrida ya termino. Por eso, mientras corre:
+    //   - done[gid]: lo ultimo que esta corrida dejo en `done`. Al releer, el
+    //     `done` solo puede subir respecto a eso, nunca bajar.
+    //   - removed: gids que la corrida termino o descarto. No se vuelven a
+    //     elegir en esta corrida, pero NO se borran de la cola: si otra pestaña
+    //     los volvio a encolar a proposito, se quedan para la siguiente.
+    let runLedger = null;
+    function reloadQueue() {
+        let raw = null;
+        try {
+            const s = localStorage.getItem(STORAGE_KEY);
+            if (s) raw = JSON.parse(s);
+        } catch (_) { raw = null; }
+        queue = Array.isArray(raw) ? raw.map(normalizeQueueItem).filter(Boolean) : loadQueue();
+        if (runLedger) {
+            queue.forEach(q => {
+                if (runLedger.removed.has(q.gid)) return;
+                const mine = runLedger.done[q.gid];
+                if (mine > q.done) q.done = Math.min(mine, q.count);
+            });
+        }
+    }
+    // Otra pestaña cambio la cola: releer y repintar lo que la enseña. El evento
+    // `storage` solo llega a las OTRAS pestañas, nunca a la que escribio. key
+    // null = localStorage.clear().
+    function startQueueTabSync() {
+        if (startQueueTabSync._done) return;
+        startQueueTabSync._done = true;
+        // La carga inicial (loadQueue) prefiere GM; desde aqui manda la misma
+        // fuente que en todas las relecturas.
+        reloadQueue();
+        window.addEventListener('storage', (e) => {
+            if (e.key !== STORAGE_KEY && e.key !== null) return;
+            reloadQueue();
+            try { renderQueuePanel(); } catch (err) { console.error('[IG-BulkTools] renderQueuePanel:', err); }
+            try { refreshQueueButtonsState(); refreshBulkBadges(); renderBalanceWidget(); } catch (_) {}
+        });
     }
 
     // Preferencias del usuario. Mismo patron de doble persistencia que la cola
@@ -1206,13 +1270,28 @@
     // `gid = live.gid` y el join se iba al giveaway equivocado. Ahora el gid es
     // condicion de coincidencia, y quien ejecuta lee del propio elemento con que
     // funcion invocarlo.
+    //
+    // Y se busca por orden: primero en el listado (LISTING_SCOPE), luego el de
+    // una ficha (.card-join) y solo al final en el documento entero. El carrusel
+    // de arriba va ANTES que el listado en el HTML y repite sus giveaways, asi
+    // que buscando en orden de documento ganaba la copia del carrusel: el join
+    // salia de esa tarjeta, el aviso de exito o de error lo pintaba el sitio
+    // alli, e isErrorVisible miraba una tarjeta que no era la del listado.
     const JOIN_TRIGGER_SELECTOR = '.card-join a[data-price], a.items-list-item-ticket-click';
     function findTrigger(params) {
         const gid = String((params && params.gid != null) ? params.gid : '');
         if (!gid) return null;
-        for (const el of document.querySelectorAll(JOIN_TRIGGER_SELECTOR)) {
-            const head = readJoinOnclickHead(el);
-            if (head && head.gid === gid) return el;
+        const listing = document.querySelector(LISTING_SCOPE);
+        const pools = [
+            listing ? listing.querySelectorAll(JOIN_TRIGGER_SELECTOR) : [],
+            document.querySelectorAll('.card-join a[data-price]'),
+            document.querySelectorAll(JOIN_TRIGGER_SELECTOR)
+        ];
+        for (const pool of pools) {
+            for (const el of pool) {
+                const head = readJoinOnclickHead(el);
+                if (head && head.gid === gid) return el;
+            }
         }
         return null;
     }
@@ -1303,6 +1382,12 @@
         if (b == null) return true;
         return (it.price || 0) <= b;
     }
+    // Lo siguiente que compraria la corrida: con pendientes, que quepa en el
+    // saldo y que esta corrida no haya terminado ya (ver runLedger).
+    function nextRunnableItem(bal) {
+        return queue.find(q => itemPending(q) > 0 && itemAffordable(q, bal)
+            && !(runLedger && runLedger.removed.has(q.gid))) || null;
+    }
 
     // Agrega o suma a un item existente. Devuelve el item resultante en la cola.
     // Si el gid ya existia, se suma `count` al pendiente respetando type/fnName del nuevo
@@ -1310,6 +1395,7 @@
     function addToQueue(item) {
         const norm = normalizeQueueItem(item);
         if (!norm) return null;
+        reloadQueue();
         const existing = findQueueItem(norm.gid);
         if (existing) {
             existing.count += norm.count;
@@ -1336,6 +1422,7 @@
     // item pendiente y ejecutable, asi que reordenar surte efecto incluso a
     // mitad de corrida (el join en vuelo ya viajo y termina igual).
     function moveInQueue(gid, delta) {
+        reloadQueue();
         const i = queue.findIndex(q => q.gid === gid);
         if (i < 0) return;
         const j = i + delta;
@@ -1347,6 +1434,7 @@
         renderQueuePanel();
     }
     function removeFromQueue(gid) {
+        reloadQueue();
         queue = queue.filter(q => q.gid !== gid);
         saveQueue();
         renderQueuePanel();
@@ -1367,6 +1455,7 @@
         try { applyIgnored(); } catch (e) { console.error('[IG-BulkTools] applyIgnored:', e); }
         try { refreshIgnoredWidget(); } catch (e) { console.error('[IG-BulkTools] refreshIgnoredWidget:', e); }
     }
+    // Sin relectura: vaciar deja la cola vacia la lea de donde la lea.
     function clearQueue() {
         queue = [];
         saveQueue();
@@ -2376,15 +2465,26 @@
     // CFG.maxEnqueuePerItem, y el saldo se muestra como dato ("alcanzan con tu
     // saldo: N"). Auto-cap: si el usuario tipea > tope, al confirmar se recorta
     // y se avisa con un toast.
+    //
+    // El tope es por giveaway, no por tanda: addToQueue SUMA al item que ya
+    // estuviera, asi que lo que se puede añadir es el tope menos lo que ya
+    // espera en la cola. Antes se ofrecian 50 cada vez y dos tandas dejaban 100.
     function openEnqueueCountModal(params, contextLabel, opts) {
         opts = opts || {};
         const isRunning = !!opts.isRunning;
         return new Promise((resolve) => {
+            reloadQueue();
             const balance = getCurrentBalance();
             const existing = findQueueItem(params.gid);
             const alreadyPending = existing ? itemPending(existing) : 0;
             const affordableNow = maxEnqueueCount(params.price) || 0;
-            const maxAdd = CFG.maxEnqueuePerItem;
+            const maxAdd = Math.max(0, CFG.maxEnqueuePerItem - alreadyPending);
+            // Ya en el tope: no hay nada que preguntar, asi que ni se abre.
+            if (maxAdd === 0) {
+                showToast(fmt(T.enqueueAtCap, { max: CFG.maxEnqueuePerItem }), 'warn');
+                resolve(null);
+                return;
+            }
             if (balance == null) { showToast(T.balanceUnknown, 'error'); resolve(null); return; }
 
             const available = availableForEnqueue();
@@ -2409,7 +2509,7 @@
                     ${alreadyPending > 0 ? `<div class="ig-row"><b>${T.modalAlreadyQueued}</b><span>${alreadyPending}</span></div>` : ''}
                     <div class="ig-row" id="ig-bulk-owned-row" style="display:none"><b>${T.modalAlreadyPurchased}</b><span id="ig-bulk-owned"></span></div>
                     <div class="ig-row"><b>${T.modalAffordableNow}</b><span>${affordableNow}</span></div>
-                    <div class="ig-row"><b>${T.modalMax}</b><span>${maxAdd}</span></div>
+                    <div class="ig-row"><b>${T.modalMax}</b><span>${CFG.maxEnqueuePerItem}</span></div>
                     <label style="display:block;margin-top:10px;font-size:12px;color:#555">${T.modalCountAdd}:</label>
                     <input type="number" id="ig-bulk-count" min="1" max="${maxAdd}" value="${defaultVal}">
                     <div class="ig-inline-error" id="ig-bulk-error"></div>
@@ -2463,7 +2563,7 @@
                     return null;
                 }
                 if (v > maxAdd) {
-                    showToast(fmt(T.enqueueCapped, { n: maxAdd }), 'warn');
+                    showToast(fmt(T.enqueueCapped, { n: maxAdd, max: CFG.maxEnqueuePerItem }), 'warn');
                     v = maxAdd;
                 }
                 return v;
@@ -2636,6 +2736,10 @@
     // sorteos nuevos, ni ruleta. Ahora la recarga pasa, y el resultado se
     // guarda para volver a pintarlo igual en la pagina nueva, Continuar
     // incluido. Se olvida al cerrarlo o al empezar otra corrida.
+    // Y solo mientras quede algo en la cola (pedido el 2026-12-14): una cola
+    // acabada sin pendientes ya no tiene nada que hacer, asi que su resultado
+    // se lee al momento y la recarga lo descarta. Lo que vuelve es lo que pide
+    // algo: una parada con Continuar, o boletos esperando saldo.
     function saveLastRun(r) {
         try {
             const json = JSON.stringify(r);
@@ -2668,13 +2772,16 @@
         if (document.getElementById(PROGRESS_OVERLAY_ID)) return;
         const r = loadLastRun();
         if (!r) return;
+        // Se decide con la cola de AHORA, no con la de entonces: si entre medias
+        // la vaciaste —o la acabo otra pestaña—, no queda nada a lo que el
+        // resultado se refiera, y se olvida en vez de repintarlo.
+        const pending = queue.reduce((s, q) => s + itemPending(q), 0);
+        if (pending === 0) { clearLastRun(); return; }
         const total = Math.max(1, r.total || 1);
         const done = Math.max(0, r.done || 0);
         showProgressOverlay(total, 'queue');
         updateProgress(done, total, r.msg);
-        // Continuar se decide con la cola de AHORA, no con la de entonces: si
-        // entre medias la vaciaste, no hay nada que continuar.
-        const pending = queue.reduce((s, q) => s + itemPending(q), 0);
+        // Y Continuar, con esa misma cola.
         finalizeProgress(done, total, r.msg, continueAfterStop(r.code, pending));
     }
 
@@ -2705,8 +2812,9 @@
     // opts.skipConfirm: omite el modal (lo usa Continuar tras stop recuperable
     // y tambien el "Encolar y ejecutar" del badge de Extra Odds).
     //
-    // El loop lee `queue` directo en cada iteracion (NO snapshot), asi que el
-    // usuario puede:
+    // El loop lee `queue` directo en cada iteracion (NO snapshot), y la relee
+    // de localStorage al empezar cada una (ver runLedger), asi que el usuario
+    // puede, en esta pestaña o en otra:
     //   - Encolar items mientras corre (＋ singles, badge bulk): el loop los ve
     //     en la siguiente iteracion.
     //   - Quitar items con × en el panel: si el item en curso es eliminado, el
@@ -2717,6 +2825,7 @@
     async function executeQueue(opts) {
         opts = opts || {};
         if (running) { showToast(T.alreadyRunning, 'warn'); return; }
+        reloadQueue();
         if (!queue.length) return;
 
         if (!opts.skipConfirm) {
@@ -2725,6 +2834,7 @@
         }
 
         running = true;
+        runLedger = { done: Object.create(null), removed: new Set() };
         clearAbort();
         // El resultado de la corrida anterior ya no es el que toca enseñar: si
         // la pagina se recargara a mitad de esta, volveria a salir el viejo.
@@ -2746,6 +2856,8 @@
         try {
             while (true) {
                 if (abortFlag) { stopCode = 'aborted'; break; }
+                // Lo que otra pestaña haya cambiado mientras tanto (ver runLedger).
+                reloadQueue();
                 // Primer item con count>done QUE ADEMAS quepa en el saldo.
                 // Un item que no alcanza NO detiene la corrida: se salta y se
                 // siguen intentando los demas, asi una cola mixta ya no muere
@@ -2753,7 +2865,7 @@
                 // loop termina limpio y el resumen dice cuantos esperan saldo.
                 // queue es la fuente viva.
                 const balNow = getCurrentBalance();
-                const it = queue.find(q => itemPending(q) > 0 && itemAffordable(q, balNow));
+                const it = nextRunnableItem(balNow);
                 if (!it) break;
 
                 const remainingNow = queue.reduce((s, q) => s + itemPending(q), 0);
@@ -2802,7 +2914,11 @@
                     // viejo y el loop no avanzaria nunca.
                     if (dp != null) {
                         price = dp;
-                        if (dp !== it.price) { it.price = dp; saveQueue(); }
+                        if (dp !== it.price) {
+                            reloadQueue();
+                            const cur = findQueueItem(it.gid);
+                            if (cur) { cur.price = dp; saveQueue(); }
+                        }
                     }
                     if (isErrorVisible(triggerEl)) { stopCode = 'error'; break; }
                 }
@@ -2844,6 +2960,7 @@
                     // sleep del final del tick como a cualquier otro join.
                     if (st !== 'ok' && isUnavailableJoinCode(result.code)) {
                         unavailable++;
+                        runLedger.removed.add(it.gid);
                         markUnavailable(it.gid);
                     }
                     else if (st === 'ok') {
@@ -2854,11 +2971,15 @@
                         // dira nada y este registro es lo unico que lo delata.
                         rememberEnteredGid(it.gid);
                         // El item puede haber sido removido por el usuario
-                        // mientras esperabamos la respuesta. Re-verificar.
+                        // mientras esperabamos la respuesta (en esta pestaña o
+                        // en otra). Re-verificar sobre la cola releida.
+                        reloadQueue();
                         const live = findQueueItem(it.gid);
                         if (live) {
                             live.done = (live.done || 0) + 1;
+                            runLedger.done[live.gid] = live.done;
                             if (live.done >= live.count) {
+                                runLedger.removed.add(live.gid);
                                 removeFromQueue(live.gid);
                             } else {
                                 saveQueue();
@@ -2898,6 +3019,7 @@
                         // Item invalido para este usuario / no joinable: quitarlo
                         // entero (no tiene sentido reintentar las restantes
                         // copias del mismo gid) y seguir con el siguiente.
+                        runLedger.removed.add(it.gid);
                         removeFromQueue(it.gid);
                     }
                     // status === 'server' u otros desconocidos: dejar item con
@@ -2923,6 +3045,7 @@
             }
         } finally {
             running = false;
+            runLedger = null;
             const finalRem = queue.reduce((s, q) => s + itemPending(q), 0);
             const finalTotal = success + finalRem;
             // Boletos que quedaron pendientes solo por saldo: el loop los salto
@@ -2945,8 +3068,10 @@
             finalizeProgress(success, barTotal, finalMsg, continueAfterStop(stopCode, finalRem));
             // Se guarda para que la recarga periodica no se lo lleve: el
             // recuadro de resultado ya NO la frena (ver isUserBusy), asi que
-            // tiene que poder volver a pintarse en la pagina nueva.
-            saveLastRun({ msg: finalMsg, done: success, total: barTotal, code: stopCode, at: Date.now() });
+            // tiene que poder volver a pintarse en la pagina nueva. Pero solo si
+            // queda algo pendiente: acabada sin nada, el recuadro se ve ahora y
+            // la siguiente recarga ya no lo trae (ver saveLastRun).
+            if (finalRem > 0) saveLastRun({ msg: finalMsg, done: success, total: barTotal, code: stopCode, at: Date.now() });
             renderQueuePanel();
             resyncBalanceAfterRun();
         }
@@ -2983,7 +3108,7 @@
         // El "en curso" es el primer item ejecutable, no el primer pendiente:
         // los que no alcanzan se saltan, asi que resaltar uno de esos mentiria.
         const activeGid = running
-            ? (queue.find(q => itemPending(q) > 0 && itemAffordable(q, balForRows)) || {}).gid
+            ? (nextRunnableItem(balForRows) || {}).gid
             : null;
 
         // El MutationObserver re-dispara injectAll() (y por ende este render)
@@ -4291,10 +4416,19 @@
     // El recuadro con el RESULTADO no cuenta (lleva `data-ig-done`, lo pone
     // finalizeProgress). Contaba, y como se queda hasta que pulsas Cerrar, una
     // corrida acabada dejaba la pagina sin recargar indefinidamente. Ahora la
-    // recarga pasa y el resultado se repinta en la pagina nueva (restoreLastRun).
+    // recarga pasa y el resultado se repinta en la pagina nueva (restoreLastRun),
+    // si a la cola le queda algo pendiente; acabada sin nada, la recarga lo descarta.
+    //
+    // La ficha "Saber mas" y el aviso de ocultar el juego (🚫) si cuentan: los
+    // dos salen del DOM al cerrarlos (boton, Esc o clic fuera), asi que si estan
+    // es que el usuario los tiene delante, y ninguno se repinta tras una recarga:
+    // recargar con uno abierto se lo llevaba a mitad de lectura.
+    // IGN_POP_ID se declara mas abajo, pero esto solo corre tras boot(), con el
+    // modulo entero ya evaluado.
     function isUserBusy() {
         return !!document.querySelector(
             '#' + MODAL_ID + '-backdrop, .ig-confirm-backdrop, #' + PROGRESS_OVERLAY_ID + ':not([data-ig-done])'
+            + ', #' + ABOUT_ID + ', #' + IGN_POP_ID
         );
     }
 
@@ -5527,6 +5661,7 @@
                 // Toggle compartido entre el boton ＋ y el enlace del titulo:
                 // si ya esta en cola lo quita; si no, valida presupuesto y lo encola.
                 const toggleQueue = () => {
+                    reloadQueue();
                     if (isInQueue(params.gid)) {
                         removeFromQueue(params.gid);
                         return;
@@ -6581,6 +6716,9 @@
             }
             return;
         }
+        // La cola la puede tocar otra pestaña: releer y repintar cuando pase.
+        // Antes del observador, que pinta el panel con lo que haya en `queue`.
+        startQueueTabSync();
         startObserver();
         // Reaplicar filtros guardados (sort/level/busqueda) tras el render inicial.
         // Habilita la captura de cambios posteriores (marca filtersReady al terminar).

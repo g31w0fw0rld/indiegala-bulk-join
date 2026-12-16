@@ -50,9 +50,12 @@ const escenarios = [
     ['cola por encima del saldo', { queue: cola, saldo: 5 }],
     ['ruleta por girar', { wheel: 'available' }],
     ['saldo al tope', { saldo: 240 }],
-    // Un resultado repintado tras recargar no puede quedarse mutando.
+    // Un resultado repintado tras recargar no puede quedarse mutando. Lleva
+    // cola pendiente: sin ella, desde el 2026-12-14 el resultado no se repinta
+    // y el escenario no mediria nada (lo comprueba la vuelta de abajo).
     ['resultado de la cola repintado', {
-        lastRun: { msg: 'Done. 3 of 3 entries successful.', done: 3, total: 3, code: null, at: Date.now() }
+        queue: cola,
+        lastRun: { msg: 'Done. 3 of 4 successful · 1 lack balance.', done: 3, total: 4, code: null, at: Date.now() }
     }],
     ['todas las paginas cargadas', {
         current: 1, last: 2, loadAllPages: true,
@@ -65,6 +68,7 @@ const escenarios = [
         const r = await run(Object.assign({}, base, extra));
         ok(r.mutacionesEnReposo === 0, `en reposo no se muta nada: ${nombre}`,
             r.mutacionesPorNodo);
+        if (extra.lastRun) ok(r.recuadro !== null, `el escenario tiene el recuadro a la vista: ${nombre}`, r.recuadro);
     }
 
     // Control positivo: la sonda tiene que ver una mutacion cuando la hay. Sin

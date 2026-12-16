@@ -325,7 +325,13 @@ async function run({
             fnName, gid: String(gid), arg2, token,
             // ¿El elemento con el que se invoco esta en la pagina? Un ancla
             // falsa (makeFakeAnchor) dice que no se encontro el trigger vivo.
-            anclaViva: !!(el && w.document.contains(el))
+            anclaViva: !!(el && w.document.contains(el)),
+            // Y DE DONDE es: el carrusel repite las tarjetas del listado con el
+            // mismo onclick, asi que el gid y el token no lo distinguen.
+            zona: !(el && el.closest) ? null
+                : el.closest('#ajax-contents-container .page-contents-list') ? 'listado'
+                : el.closest('[id^="page-slider-"]') ? 'carrusel'
+                : el.closest('.card-join') ? 'ficha' : 'otra'
         });
         responder(respuestas.length ? respuestas.shift() : { status: 'ok', silver_tot: 100 });
     };
@@ -529,8 +535,15 @@ async function run({
             await new Promise(r => setTimeout(r, 600));
             const row = w.document.querySelector('#ig-bulk-owned-row');
             const val = w.document.querySelector('#ig-bulk-owned');
+            const campo = w.document.querySelector('#ig-bulk-count');
             modal = {
                 abierto: !!w.document.querySelector('#ig-bulk-modal'),
+                // Lo que deja añadir el campo de cantidad, y su valor de partida.
+                maxCampo: campo ? campo.getAttribute('max') : null,
+                valorCampo: campo ? campo.value : null,
+                // Las filas del modal como «etiqueta: valor», para leer la del tope.
+                filas: Array.from(w.document.querySelectorAll('#ig-bulk-modal .ig-row')).map(r =>
+                    Array.from(r.children).map(c => (c.textContent || '').trim()).join(': ')),
                 // La fila de "ya comprados": si se ve y con que numero. Oculta
                 // es una respuesta valida —"no lo se"—, no un fallo.
                 comprados: (row && row.style.display !== 'none') ? (val ? val.textContent : null) : null,
@@ -823,4 +836,4 @@ function pageCells(pageNo, count, opts = {}) {
     return out;
 }
 
-module.exports = { run, cell, pageCells };
+module.exports = { run, cell, pageCells, html };
